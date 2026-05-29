@@ -144,9 +144,29 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
 
   //if print() with a parameter . . .
   else if (strcmp(stmt->types.function_call->function_name, "print") == 0 && stmt->types.function_call->parameter != NULL){
-    printf("%s\n", stmt->types.function_call->parameter->element_value);
-    return true;
+   
+    
+    if (stmt->types.function_call->parameter->element_type == ELEMENT_STR_LITERAL){
+      printf("%s\n", stmt->types.function_call->parameter->element_value);
+      return true;
+    }
+
+
+    else if (stmt->types.function_call->parameter->element_type == ELEMENT_INT_LITERAL){
+      printf("%d\n", atoi(stmt->types.function_call->parameter->element_value));
+      return true;
+    }
+
+
+    else {
+      printf("**SEMANTIC ERROR: unknown parameter type (line %d)\n", stmt->line);
+      return false;
+    }
+
   }
+
+
+  
 
   //if function_name is anything other than "print", . . . 
   else {
