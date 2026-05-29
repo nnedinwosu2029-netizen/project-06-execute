@@ -102,7 +102,19 @@ int main(int argc, char* argv[])
     printf("**PROGRAM GRAPH PRINT**\n");
     programgraph_print(program);
     printf("$\n**END PRINT**\n");
+
+
+    //create memory for execution
+    printf("**executing. . .\n");
+    struct RAM* memory =ram_init();
+
+    //execute the program
+    execute(program, memory);
+    printf("**done\n");
     
+    //print the contents of memory after execution
+    ram_print(memory);
+
 
 
 
