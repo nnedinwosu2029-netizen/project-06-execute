@@ -26,17 +26,112 @@
 // Public functions:
 //
 
+
 /** 
-* @brief Return true if the current statement executes successfully
+* @brief Return true if the assignment statement executes successfully
 *
-* This function executes a function call statement. It returns true 
+* This function executes an assignment statement. It returns true 
+* if the assignment executes successfully, false if not.
+*
+* @param stmt pointer to the current statment
+* @param memory pointer to the memory data structure
+* @return true if the current statement executes successfully, false if not (e.g. semantic error)
+**/
+static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
+
+
+  //grab values
+  struct EXPR* rhs_expr = stmt->types.assignment->rhs->types.expr; //grabs the right hand side of the assignment statement
+  struct UNARY_EXPR* lhs = rhs_expr->lhs; //grabs the left hand side of the right-hand expression
+  struct UNARY_EXPR* rhs = rhs_expr->rhs; //grabs the right hand side of the right-hand expression
+
+
+  struct RAM_VALUE result;
+
+
+  //if there is no right hand side, we are done evaluating the expression
+  if (!rhs_expr->isBinaryExpr){ 
+
+    if (lhs->element->element_type == ELEMENT_INT_LITERAL){
+      result.value_type = RAM_TYPE_INT;
+      result.types.i = atoi(lhs->element->element_value);;
+    }
+
+    if (lhs->element->element_type == ELEMENT_REAL_LITERAL){
+      result.value_type = RAM_TYPE_REAL;
+      result.types.d = atof(lhs->element->element_value);
+    }
+
+    if (lhs->element->element_type == ELEMENT_STR_LITERAL){
+      result.value_type = RAM_TYPE_STR;
+      result.types.s = lhs->element->element_value;
+    }
+
+
+  }
+
+  else{
+
+    //convert string literals into integrer vlaues
+    if (rhs->element->element_type == ELEMENT_INT_LITERAL){
+      int rhs_value = atoi(rhs->element->element_value);
+    }
+
+    if (lhs->element->element_type == ELEMENT_INT_LITERAL){
+      int lhs_value = atoi(lhs->element->element_value);
+    }
+
+
+    /*
+    //execute expressions
+    if (rhs_expr->operator_type == OPERATOR_PLUS){
+      int executed_expr = lhs_value + rhs_value;
+    }
+
+    else if (rhs_expr->operator_type == OPERATOR_MINUS){
+      int executed_expr = lhs_value - rhs_value;
+    }
+
+    else if (rhs_expr->operator_type == OPERATOR_ASTERISK){
+      int executed_expr = lhs_value * rhs_value;
+    }
+
+    else if (rhs_expr->operator_type == OPERATOR_DIV){
+      int executed_expr = lhs_value / rhs_value;
+    }
+
+    else{
+      printf("**SEMANTIC ERROR: unsupported operator (line %d)\n", stmt->line);
+      return false;
+    }
+
+  
+*/
+
+
+
+  }
+
+
+
+//store the calculated value into memory
+
+  ram_write_cell_by_name(memory, result, stmt->types.assignment->var_name);
+
+  return true;
+}
+
+
+/** 
+* @brief Return true if the function call executes successfully
+*
+* This function executes a function call. It returns true 
 * if the function call executes successfully, false if not.
 *
 * @param stmt pointer to the current statment
 * @param memory pointer to the memory data structure
 * @return true if the current statement executes successfully, false if not (e.g. semantic error)
 **/
-
 static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
 
 
@@ -60,7 +155,6 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
 
   }
 
-
 }
 
 /**
@@ -81,15 +175,19 @@ void execute(struct STMT* program, struct RAM* memory)
 
   struct STMT* stmt = program;
 
-  //traverse through the program statements
+  //traverse and execute the program statements 
   while (stmt != NULL){ 
 
     if (stmt->stmt_type == STMT_ASSIGNMENT){  //assignment statement
       //printf("#%d: assignment\n", stmt->line);
+      bool result = execute_assignment(stmt, memory);
+      if (!result) {
+        return;
+      }
       stmt = stmt->types.assignment->next_stmt; //advance the pointer
     }
 
-    else if (stmt->stmt_type == STMT_FUNCTION_CALL){  //function call
+    else if (stmt->stmt_type == STMT_FUNCTION_CALL){ //function call
       //printf("#%d: function call\n", stmt->line);
       bool result = execute_function_call(stmt, memory);
       if (!result) {
@@ -99,7 +197,7 @@ void execute(struct STMT* program, struct RAM* memory)
     }
 
     else{
-      assert(stmt->stmt_type == STMT_PASS);  //pass
+      assert(stmt->stmt_type == STMT_PASS); //pass
       //printf("#%d: pass\n", stmt->line);
       stmt = stmt->types.pass->next_stmt; //advance the pointer
     }
