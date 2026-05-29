@@ -3,7 +3,7 @@
 /** 
   * @brief Main program to scan, parse, and execute nuPython programs.
   *
-  * @note << YOUR NAME >>
+  * @note Nnedi Nwosu
   *
   * @note Starter code: Prof. Joe Hummel
   * @note Northwestern University
@@ -17,6 +17,12 @@
 #include "token.h"    // token defs
 #include "scanner.h" 
 #include "parser.h"
+
+#include "programgraph.h"  // for program graph data structures
+#include "ram.h"           // for RAMH data structures and functions
+#include "execute.h"         // for program execution functions
+
+
 
 
 /**
@@ -83,9 +89,22 @@ int main(int argc, char* argv[])
   {
     printf("**parsing successful, valid syntax\n");
 
-    //
-    // TODO:
-    //
+    printf("**building program graph...\n");
+
+
+    //build the program graph
+    struct STMT* program = programgraph_build(tokens);
+    if (program == NULL){  
+      return 0;
+    }
+
+    //print the program graph
+    printf("**PROGRAM GRAPH PRINT**\n");
+    programgraph_print(program);
+    printf("$\n**END PRINT**\n");
+    
+
+
 
 
 
