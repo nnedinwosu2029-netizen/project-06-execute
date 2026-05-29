@@ -2,10 +2,10 @@
 # CS211 Project 06 (Spring 2026)
 
 ## Contributor
-YOUR-NAME
+Nnedi Nwosu
 
 ## URL to this GitHub Repository
-URL-HERE
+https://www.gradescope.com/courses/1288072/assignments/8180533/submissions/414922624
 
 ## Acknowlegements
-N/A. Or list the **names** of people that you have got help from, links to **websites** (like Stackoverflow) that you have learned from, and the **prompts** you have used in any generative AI tools.
+N/A
