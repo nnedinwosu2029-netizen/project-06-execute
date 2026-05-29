@@ -68,10 +68,43 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
     }
 
 
+    if (lhs->element->element_type == ELEMENT_IDENTIFIER){
+
+      struct RAM_VALUE* value = ram_read_cell_by_name(memory, lhs->element->element_value);
+
+      if (value == NULL){
+        printf("**SEMANTIC ERROR: name '%s' is not defined (line %d)\n", lhs->element->element_value, stmt->line);
+        return false;
+      }
+
+      else {
+
+        result.value_type = value->value_type;
+
+        if (value->value_type == RAM_TYPE_INT){
+          result.types.i = value->types.i;
+        }
+
+        if (value->value_type == RAM_TYPE_REAL){
+          result.types.d = value->types.d;
+        }
+
+        if (value->value_type == RAM_TYPE_STR){
+          result.types.s = value->types.s;
+        }
+
+      
+    }
+
   }
 
-  else{
+  //else{
 
+
+
+
+
+/*
     //convert string literals into integrer vlaues
     if (rhs->element->element_type == ELEMENT_INT_LITERAL){
       int rhs_value = atoi(rhs->element->element_value);
@@ -82,7 +115,7 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
     }
 
 
-    /*
+    
     //execute expressions
     if (rhs_expr->operator_type == OPERATOR_PLUS){
       int executed_expr = lhs_value + rhs_value;
@@ -189,10 +222,6 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
           printf("%s\n", value->types.s);
           return true;
         }
-
-
-
-
 
       }
    
