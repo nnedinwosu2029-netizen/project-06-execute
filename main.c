@@ -101,7 +101,7 @@ int main(int argc, char* argv[])
     //print the program graph
     printf("**PROGRAM GRAPH PRINT**\n");
     programgraph_print(program);
-    printf("$\n**END PRINT**\n");
+    printf("**END PRINT**\n");
 
 
     //create memory for execution

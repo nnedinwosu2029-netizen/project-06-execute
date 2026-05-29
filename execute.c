@@ -168,12 +168,12 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
 
       struct RAM_VALUE* value = ram_read_cell_by_name(memory, stmt->types.function_call->parameter->element_value);
 
-      /*if (value == NULL){
-        printf("**SEMANTIC ERROR: variable not found in memory (line %d)\n", stmt->line);
+      if (value == NULL){
+        printf("**SEMANTIC ERROR: name '%s' is not defined (line %d)\n", stmt->types.function_call->parameter->element_value, stmt->line);
         return false;
-      }*/
+      }
 
-     // else {
+      else {
 
         if (value->value_type == RAM_TYPE_INT){
           printf("%i\n", value->types.i);
@@ -194,7 +194,7 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
 
 
 
-     // }
+      }
    
     }
 
