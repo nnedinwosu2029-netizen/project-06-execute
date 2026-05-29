@@ -115,15 +115,9 @@ int main(int argc, char* argv[])
     //print the contents of memory after execution
     ram_print(memory);
 
-
-
-
-
-
-
-    //
-    // cleanup:
-    //
+    //free the memeory used for the program graph and memory data structures
+    ram_destroy(memory);
+    programgraph_destroy(program);
     tokenqueue_destroy(tokens);
   }
 
