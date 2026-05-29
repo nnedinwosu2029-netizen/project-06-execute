@@ -91,6 +91,7 @@ void execute(struct STMT* program, struct RAM* memory)
 
     else if (stmt->stmt_type == STMT_FUNCTION_CALL){  //function call
       //printf("#%d: function call\n", stmt->line);
+      execute_function_call(stmt, memory);
       stmt = stmt->types.function_call->next_stmt; //advance the pointer
     }
 
