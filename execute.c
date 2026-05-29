@@ -164,8 +164,42 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
     }
 
 
-    //make commit msg="execute_function_call now handles calls to print integral literals"
+    else if (stmt->types.function_call->parameter->element_type == ELEMENT_IDENTIFIER){
 
+      struct RAM_VALUE* value = ram_read_cell_by_name(memory, stmt->types.function_call->parameter->element_value);
+
+      /*if (value == NULL){
+        printf("**SEMANTIC ERROR: variable not found in memory (line %d)\n", stmt->line);
+        return false;
+      }*/
+
+     // else {
+
+        if (value->value_type == RAM_TYPE_INT){
+          printf("%i\n", value->types.i);
+          return true;
+        }
+
+        if (value->value_type == RAM_TYPE_REAL){
+          printf("%lf\n", value->types.d);
+          return true;
+        }
+
+        if (value->value_type == RAM_TYPE_STR){
+          printf("%s\n", value->types.s);
+          return true;
+        }
+
+
+
+
+
+     // }
+   
+    }
+
+
+    //
   }
 
 
