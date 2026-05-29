@@ -158,10 +158,13 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
     }
 
 
-    else {
-      printf("**SEMANTIC ERROR: unknown parameter type (line %d)\n", stmt->line);
-      return false;
+    else if (stmt->types.function_call->parameter->element_type == ELEMENT_REAL_LITERAL){
+      printf("%lf\n", atof(stmt->types.function_call->parameter->element_value));
+      return true;
     }
+
+
+    //make commit msg="execute_function_call now handles calls to print integral literals"
 
   }
 
@@ -169,11 +172,11 @@ static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
   
 
   //if function_name is anything other than "print", . . . 
-  else {
+
     printf("**SEMANTIC ERROR: unknown function (line %d)\n", stmt->line);
     return false;
 
-  }
+  
 
 }
 
