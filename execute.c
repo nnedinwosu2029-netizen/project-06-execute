@@ -26,6 +26,131 @@
 // Public functions:
 //
 
+/** 
+* @brief Return the value of the LHS or RHS pointer
+*
+* This function returns the value of the left-hand side 
+* or right-hand side pointer, and returns false if there 
+* is a semantic error (e.g. type error).
+*
+* @param expr pointer to the unary expression containing the pointer
+* @param expr_value pointer to the value of the unary expression
+*
+* @return the value of the right-hand/left-hand side expression
+**/
+static bool retrieve_value(struct UNARY_EXPR* expr, int* expr_value){
+
+  //check if the value is a string literal
+  if (expr->element->element_type == ELEMENT_INT_LITERAL){
+    *expr_value = atoi(expr->element->element_value); //retrieve and store value
+    return true;
+  }
+
+  //check if the value is an identifier
+  if (expr->element->element_type == ELEMENT_IDENTIFIER){
+
+    struct RAM_VALUE* value = ram_read_cell_by_name(memory, expr->element->element_value);
+
+    //retrieve and store value
+      if (value == NULL){
+        printf("**SEMANTIC ERROR: name '%s' is not defined (line %d)\n", expr->element->element_value, stmt->line);
+        return false;
+      }
+
+      else{
+          *expr_value = value->types.i;
+          return true;
+      }
+
+  }
+}
+
+
+/** 
+* @brief Return the value of the binary expression
+*
+* This function performs a mathematical operation between integer 
+* literals or identifiers. It returns the value of the binary 
+* expression if it executes successfully, and returns false if 
+* there is a semantic error (e.g. type error).
+*
+* @param stmt pointer to the current statment
+* @param memory pointer to the memory data structure
+* @param rhs_expr pointer to the right-hand side expression of the assignment statement
+* @param executed_expr pointer to the value of the executed expression
+*
+* @return the value of the binary expression
+**/
+static bool execute_binary_expression(struct STMT* stmt, struct RAM* memory, struct EXPR* rhs_expr, int* executed_expr){
+
+  //intialize pointer values
+  int* lhs_value = 0;
+  int* rhs_value = 0;
+
+  struct UNARY_EXPR* lhs = rhs_expr->lhs; //grabs the left hand side of the right-hand expression
+  bool success = retrieve_value(lhs, &lhs_value); //check if the lhs value is valid
+  if (!success){
+    return false;
+  }
+
+  struct UNARY_EXPR* rhs = rhs_expr->rhs; //grabs the right hand side of the right-hand expression
+  bool success = retrieve_value(rhs, &rhs_value); //check if the rhs value is valid
+  if (!success){
+    return false;
+  }
+
+  //perform the appropriate mathematical operation based on the operator type
+  if (rhs_expr->operator_type == OPERATOR_PLUS){
+    *executed_expr = *lhs_value + *rhs_value;
+    return true;
+  }
+
+  else if (rhs_expr->operator_type == OPERATOR_MINUS){
+    *executed_expr = *lhs_value - *rhs_value;
+    return true;
+  }
+
+  else if (rhs_expr->operator_type == OPERATOR_ASTERISK){
+    *executed_expr = *lhs_value * *rhs_value;
+    return true;
+  }
+
+  else if (rhs_expr->operator_type == OPERATOR_POWER){
+    *executed_expr = *lhs_value ** *rhs_value;
+    return true;
+  }
+
+  else if (rhs_expr->operator_type == OPERATOR_MOD){
+    if (*rhs_value == 0){
+      printf("**SEMANTIC ERROR: modulus by 0 (line %d)\n", stmt->line);
+      return false;
+    }
+    else{
+      *executed_expr = *lhs_value % *rhs_value;
+      return true;
+    }
+  }
+
+  else if (rhs_expr->operator_type == OPERATOR_DIV){
+    if (*rhs_value == 0){
+      printf("**SEMANTIC ERROR: division by 0 (line %d)\n", stmt->line);
+      return false;
+    }
+    else{
+      *executed_expr = *lhs_value / *rhs_value;
+      return true;
+    }
+  }
+
+  else{
+    printf("**SEMANTIC ERROR: unsupported operator (line %d)\n", stmt->line);
+    return false;
+  }
+
+  
+
+}
+
 
 /** 
 * @brief Return true if the assignment statement executes successfully
@@ -35,6 +160,7 @@
 *
 * @param stmt pointer to the current statment
 * @param memory pointer to the memory data structure
+*
 * @return true if the current statement executes successfully, false if not (e.g. semantic error)
 **/
 static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
@@ -49,26 +175,26 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
   struct RAM_VALUE result;
 
 
-  //if there is no right hand side, we are done evaluating the expression
+  //if there is no right hand side, we are done evaluating the expression. store the result.
   if (!rhs_expr->isBinaryExpr){ 
 
-    if (lhs->element->element_type == ELEMENT_INT_LITERAL){
+    if (lhs->element->element_type == ELEMENT_INT_LITERAL){ //integer literal
       result.value_type = RAM_TYPE_INT;
       result.types.i = atoi(lhs->element->element_value);;
     }
 
-    if (lhs->element->element_type == ELEMENT_REAL_LITERAL){
+    if (lhs->element->element_type == ELEMENT_REAL_LITERAL){ //real literal
       result.value_type = RAM_TYPE_REAL;
       result.types.d = atof(lhs->element->element_value);
     }
 
-    if (lhs->element->element_type == ELEMENT_STR_LITERAL){
+    if (lhs->element->element_type == ELEMENT_STR_LITERAL){ //string literal
       result.value_type = RAM_TYPE_STR;
       result.types.s = lhs->element->element_value;
     }
 
 
-    if (lhs->element->element_type == ELEMENT_IDENTIFIER){
+    if (lhs->element->element_type == ELEMENT_IDENTIFIER){ //identifier
 
       struct RAM_VALUE* value = ram_read_cell_by_name(memory, lhs->element->element_value);
 
@@ -77,6 +203,7 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
         return false;
       }
 
+      //store the result based on the value type
       else {
 
         result.value_type = value->value_type;
@@ -92,65 +219,30 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
         if (value->value_type == RAM_TYPE_STR){
           result.types.s = value->types.s;
         }
-
-      
     }
 
   }
 
-  //else{
+  else{
 
+  //compute the binary expression
+  int* executed_expr = 0;
+  bool sucesss = execute_binary_expr(stmt, memory, rhs_expr, &executed_expr);
 
-
-
-
-/*
-    //convert string literals into integrer vlaues
-    if (rhs->element->element_type == ELEMENT_INT_LITERAL){
-      int rhs_value = atoi(rhs->element->element_value);
-    }
-
-    if (lhs->element->element_type == ELEMENT_INT_LITERAL){
-      int lhs_value = atoi(lhs->element->element_value);
-    }
-
-
-    
-    //execute expressions
-    if (rhs_expr->operator_type == OPERATOR_PLUS){
-      int executed_expr = lhs_value + rhs_value;
-    }
-
-    else if (rhs_expr->operator_type == OPERATOR_MINUS){
-      int executed_expr = lhs_value - rhs_value;
-    }
-
-    else if (rhs_expr->operator_type == OPERATOR_ASTERISK){
-      int executed_expr = lhs_value * rhs_value;
-    }
-
-    else if (rhs_expr->operator_type == OPERATOR_DIV){
-      int executed_expr = lhs_value / rhs_value;
-    }
-
-    else{
-      printf("**SEMANTIC ERROR: unsupported operator (line %d)\n", stmt->line);
-      return false;
-    }
-
-  
-*/
-
-
+  if (!sucesss){
+    return false;
+  }
+  else {
+    result.value_type = RAM_TYPE_INT;
+    result.types.i = *executed_expr;
+  }
 
   }
 
-
+  }
 
 //store the calculated value into memory
-
   ram_write_cell_by_name(memory, result, stmt->types.assignment->var_name);
-
   return true;
 }
 
@@ -163,6 +255,7 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
 *
 * @param stmt pointer to the current statment
 * @param memory pointer to the memory data structure
+*
 * @return true if the current statement executes successfully, false if not (e.g. semantic error)
 **/
 static bool execute_function_call(struct STMT* stmt, struct RAM* memory){
