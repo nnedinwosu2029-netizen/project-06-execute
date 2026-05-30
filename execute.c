@@ -154,18 +154,19 @@ static bool execute_binary_expression(struct STMT* stmt, struct RAM* memory, str
 
 
 /** 
-* @brief Return true if the assignment statement executes successfully
+* @brief Evaluates the right-hand side of an assignment statement. 
 *
-* This function executes an assignment statement. It returns true 
-* if the assignment executes successfully, false if not.
+* This function evaluates the right-hand side of an assignment statement, which may be a binary expression, 
+* a unary expression, or a literal. It stores the value of the expression in a RAM_VALUE struct if
+* the expression is evaluated successfully, and returns false if there is a semantic error (e.g. type error).
 *
 * @param stmt pointer to the current statment
 * @param memory pointer to the memory data structure
+* @param result pointer to the RAM_VALUE taht stores the result
 *
-* @return true if the current statement executes successfully, false if not (e.g. semantic error)
+* @return true if the expression is evaluated successfully, false if not
 **/
-static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
-
+static bool evaluate_rhs(struct STMT* stmt, struct RAM* memory, struct RAM_VALUE* result){
 
   //grab values
   struct EXPR* rhs_expr = stmt->types.assignment->rhs->types.expr; //grabs the right hand side of the assignment statement
@@ -173,15 +174,14 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
   struct UNARY_EXPR* rhs = rhs_expr->rhs; //grabs the right hand side of the right-hand expression
 
 
-  struct RAM_VALUE result;
-
 
   //if there is no right hand side, we are done evaluating the expression. store the result.
   if (!rhs_expr->isBinaryExpr){ 
 
+
     if (lhs->element->element_type == ELEMENT_INT_LITERAL){ //integer literal
       result.value_type = RAM_TYPE_INT;
-      result.types.i = atoi(lhs->element->element_value);;
+      result.types.i = atoi(lhs->element->element_value);
     }
 
     if (lhs->element->element_type == ELEMENT_REAL_LITERAL){ //real literal
@@ -241,11 +241,76 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
 
   }
 
-  
+  return true;
 
+}
+
+
+
+/** 
+* @brief Return true if the assignment statement executes successfully
+*
+* This function executes an assignment statement. It returns true 
+* if the assignment executes successfully, false if not.
+*
+* @param stmt pointer to the current statment
+* @param memory pointer to the memory data structure
+*
+* @return true if the current statement executes successfully, false if not (e.g. semantic error)
+**/
+static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
+
+
+if (stmt->types.assignment->isPtrDeref){ //pointer dereference assignment
+
+  char* var_name = stmt->types.assignment->var_name;
+  struct RAM_VALUE* value = ram_read_cell_by_name(memory, var_name);
+
+  //check if the value exists
+  if (value == NULL){
+    printf("**SEMANTIC ERROR: name '%s' is not defined (line %d)\n", var_name, stmt->line);
+    return false;
+  }
+
+  //check if the value is an integer
+  if (value->value_type != RAM_TYPE_INT){
+    printf("**SEMANTIC ERROR: invalid memory address for pointer assignment (line %d)\n", stmt->line);
+    return false;
+  } 
+
+  int address = ram_get_addr(memory, var_name);
+
+  struct RAM_VALUE result;
+  bool success = evaluate_rhs(stmt, memory, &result); //evaluate the right-hand side of the assignment statement
+  if (!success){
+    return false;
+  }
+
+  bool success = ram_write_cell_by_addr(memory, result, address);
+  if (!success){
+    printf("**SEMANTIC ERROR: invalid memory address for pointer assignment (line %d)\n", stmt->line);
+    return false;
+  }
+
+
+
+
+
+}
+
+
+else{
+
+  struct RAM_VALUE result;
+  bool success = evaluate_rhs(stmt, memory, &result); //evaluate the right-hand side of the assignment statement
+  if (!success){
+    return false;
+  }
+  
 //store the calculated value into memory
   ram_write_cell_by_name(memory, result, stmt->types.assignment->var_name);
   return true;
+  }
 }
 
 
