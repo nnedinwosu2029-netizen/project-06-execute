@@ -180,18 +180,18 @@ static bool evaluate_rhs(struct STMT* stmt, struct RAM* memory, struct RAM_VALUE
 
 
     if (lhs->element->element_type == ELEMENT_INT_LITERAL){ //integer literal
-      result.value_type = RAM_TYPE_INT;
-      result.types.i = atoi(lhs->element->element_value);
+      result->value_type = RAM_TYPE_INT;
+      result->types.i = atoi(lhs->element->element_value);
     }
 
     if (lhs->element->element_type == ELEMENT_REAL_LITERAL){ //real literal
-      result.value_type = RAM_TYPE_REAL;
-      result.types.d = atof(lhs->element->element_value);
+      result->value_type = RAM_TYPE_REAL;
+      result->types.d = atof(lhs->element->element_value);
     }
 
     if (lhs->element->element_type == ELEMENT_STR_LITERAL){ //string literal
-      result.value_type = RAM_TYPE_STR;
-      result.types.s = lhs->element->element_value;
+      result->value_type = RAM_TYPE_STR;
+      result->types.s = lhs->element->element_value;
     }
 
 
@@ -207,18 +207,18 @@ static bool evaluate_rhs(struct STMT* stmt, struct RAM* memory, struct RAM_VALUE
       //store the result based on the value type
       else {
 
-        result.value_type = value->value_type;
+        result->value_type = value->value_type;
 
         if (value->value_type == RAM_TYPE_INT){
-          result.types.i = value->types.i;
+          result->types.i = value->types.i;
         }
 
         if (value->value_type == RAM_TYPE_REAL){
-          result.types.d = value->types.d;
+          result->types.d = value->types.d;
         }
 
         if (value->value_type == RAM_TYPE_STR){
-          result.types.s = value->types.s;
+          result->types.s = value->types.s;
         }
     }
 
@@ -235,8 +235,8 @@ static bool evaluate_rhs(struct STMT* stmt, struct RAM* memory, struct RAM_VALUE
     return false;
   }
   else {
-    result.value_type = RAM_TYPE_INT;
-    result.types.i = executed_expr;
+    result->value_type = RAM_TYPE_INT;
+    result->types.i = executed_expr;
   }
 
   }
@@ -286,14 +286,14 @@ if (stmt->types.assignment->isPtrDeref){ //pointer dereference assignment
     return false;
   }
 
-  bool success = ram_write_cell_by_addr(memory, result, address);
+  success = ram_write_cell_by_addr(memory, result, address);
   if (!success){
     printf("**SEMANTIC ERROR: invalid memory address for pointer assignment (line %d)\n", stmt->line);
     return false;
   }
 
 
-
+return true;
 
 
 }
