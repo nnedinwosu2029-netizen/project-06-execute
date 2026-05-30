@@ -20,6 +20,7 @@
 #include "programgraph.h"
 #include "ram.h"
 #include "execute.h"
+#include "math.h"
 
 
 //
@@ -33,12 +34,14 @@
 * or right-hand side pointer, and returns false if there 
 * is a semantic error (e.g. type error).
 *
+* @param stmt pointer to the current statment
+* @param memory pointer to the memory data structure
 * @param expr pointer to the unary expression containing the pointer
 * @param expr_value pointer to the value of the unary expression
 *
 * @return the value of the right-hand/left-hand side expression
 **/
-static bool retrieve_value(struct UNARY_EXPR* expr, int* expr_value){
+static bool retrieve_value(struct STMT* stmt, struct RAM* memory, struct UNARY_EXPR* expr, int* expr_value){
 
   //check if the value is a string literal
   if (expr->element->element_type == ELEMENT_INT_LITERAL){
@@ -52,17 +55,15 @@ static bool retrieve_value(struct UNARY_EXPR* expr, int* expr_value){
     struct RAM_VALUE* value = ram_read_cell_by_name(memory, expr->element->element_value);
 
     //retrieve and store value
-      if (value == NULL){
-        printf("**SEMANTIC ERROR: name '%s' is not defined (line %d)\n", expr->element->element_value, stmt->line);
-        return false;
-      }
-
-      else{
+      if (value != NULL){
           *expr_value = value->types.i;
           return true;
       }
 
   }
+
+  printf("**SEMANTIC ERROR: name '%s' is not defined (line %d)\n", expr->element->element_value, stmt->line);
+  return false;
 }
 
 
@@ -84,60 +85,60 @@ static bool retrieve_value(struct UNARY_EXPR* expr, int* expr_value){
 static bool execute_binary_expression(struct STMT* stmt, struct RAM* memory, struct EXPR* rhs_expr, int* executed_expr){
 
   //intialize pointer values
-  int* lhs_value = 0;
-  int* rhs_value = 0;
+  int lhs_value = 0;
+  int rhs_value = 0;
 
   struct UNARY_EXPR* lhs = rhs_expr->lhs; //grabs the left hand side of the right-hand expression
-  bool success = retrieve_value(lhs, &lhs_value); //check if the lhs value is valid
+  bool success = retrieve_value(stmt, memory, lhs, &lhs_value); //check if the lhs value is valid
   if (!success){
     return false;
   }
 
   struct UNARY_EXPR* rhs = rhs_expr->rhs; //grabs the right hand side of the right-hand expression
-  bool success = retrieve_value(rhs, &rhs_value); //check if the rhs value is valid
+  success = retrieve_value(stmt, memory, rhs, &rhs_value); //check if the rhs value is valid
   if (!success){
     return false;
   }
 
   //perform the appropriate mathematical operation based on the operator type
   if (rhs_expr->operator_type == OPERATOR_PLUS){
-    *executed_expr = *lhs_value + *rhs_value;
+    *executed_expr = lhs_value + rhs_value;
     return true;
   }
 
   else if (rhs_expr->operator_type == OPERATOR_MINUS){
-    *executed_expr = *lhs_value - *rhs_value;
+    *executed_expr = lhs_value - rhs_value;
     return true;
   }
 
   else if (rhs_expr->operator_type == OPERATOR_ASTERISK){
-    *executed_expr = *lhs_value * *rhs_value;
+    *executed_expr = lhs_value * rhs_value;
     return true;
   }
 
   else if (rhs_expr->operator_type == OPERATOR_POWER){
-    *executed_expr = *lhs_value ** *rhs_value;
+    *executed_expr = (int)pow(lhs_value, rhs_value);
     return true;
   }
 
   else if (rhs_expr->operator_type == OPERATOR_MOD){
-    if (*rhs_value == 0){
+    if (rhs_value == 0){
       printf("**SEMANTIC ERROR: modulus by 0 (line %d)\n", stmt->line);
       return false;
     }
     else{
-      *executed_expr = *lhs_value % *rhs_value;
+      *executed_expr = lhs_value % rhs_value;
       return true;
     }
   }
 
   else if (rhs_expr->operator_type == OPERATOR_DIV){
-    if (*rhs_value == 0){
+    if (rhs_value == 0){
       printf("**SEMANTIC ERROR: division by 0 (line %d)\n", stmt->line);
       return false;
     }
     else{
-      *executed_expr = *lhs_value / *rhs_value;
+      *executed_expr = lhs_value / rhs_value;
       return true;
     }
   }
@@ -222,24 +223,25 @@ static bool execute_assignment(struct STMT* stmt, struct RAM* memory){
     }
 
   }
+}
 
   else{
 
   //compute the binary expression
-  int* executed_expr = 0;
-  bool sucesss = execute_binary_expr(stmt, memory, rhs_expr, &executed_expr);
+  int executed_expr = 0;
+  bool sucesss = execute_binary_expression(stmt, memory, rhs_expr, &executed_expr);
 
   if (!sucesss){
     return false;
   }
   else {
     result.value_type = RAM_TYPE_INT;
-    result.types.i = *executed_expr;
+    result.types.i = executed_expr;
   }
 
   }
 
-  }
+  
 
 //store the calculated value into memory
   ram_write_cell_by_name(memory, result, stmt->types.assignment->var_name);
